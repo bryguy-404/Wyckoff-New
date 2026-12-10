@@ -65,11 +65,10 @@ if (!turnstileSiteKey) {
   }
 
   var turnstileScript=document.createElement('script');
-  turnstileScript.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  turnstileScript.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=wyckoffTurnstileLoaded';
   turnstileScript.async=true;
   turnstileScript.addEventListener('error',verificationFailed);
-  turnstileScript.addEventListener('load',function(){
-    window.turnstile.ready(function(){
+  window.wyckoffTurnstileLoaded=function(){
       widgetId=window.turnstile.render(verification,{
         sitekey:verification.dataset.sitekey,
         action:'contact',
@@ -90,8 +89,7 @@ if (!turnstileSiteKey) {
         'refresh-expired':'auto',
         'refresh-timeout':'auto'
       });
-    });
-  });
+  };
   document.head.appendChild(turnstileScript);
 
   form.addEventListener('submit',function(ev){
