@@ -451,6 +451,7 @@ a{color:inherit}
 
 /* ============ CONTACT ============ */
 .contact__grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(2.5rem,6vw,6rem);align-items:start}
+.contact__grid form{min-width:0}
 @media(max-width:960px){.contact__grid{grid-template-columns:1fr}}
 .field{margin-bottom:2rem;position:relative}
 .field label{display:block;margin-bottom:.7rem;font-size:var(--micro-size);font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--primary-surface-ink)}

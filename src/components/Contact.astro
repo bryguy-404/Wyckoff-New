@@ -51,6 +51,7 @@ if (!turnstileSiteKey) {
   var verification=document.getElementById('contactTurnstile');
   var token='';
   var widgetId;
+  var widgetSize;
   var sending=false;
   var verificationMessage=true;
 
@@ -68,12 +69,18 @@ if (!turnstileSiteKey) {
   turnstileScript.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=wyckoffTurnstileLoaded';
   turnstileScript.async=true;
   turnstileScript.addEventListener('error',verificationFailed);
-  window.wyckoffTurnstileLoaded=function(){
-      widgetId=window.turnstile.render(verification,{
+  function renderVerification(){
+    var size=verification.clientWidth<300?'compact':'flexible';
+    if(sending || (widgetId!==undefined && size===widgetSize)) return;
+    if(widgetId!==undefined) window.turnstile.remove(widgetId);
+    token='';
+    btn.disabled=true;
+    widgetSize=size;
+    widgetId=window.turnstile.render(verification,{
         sitekey:verification.dataset.sitekey,
         action:'contact',
         theme:'dark',
-        size:verification.clientWidth<300?'compact':'flexible',
+        size:widgetSize,
         callback:function(value){
           token=value;
           btn.disabled=sending;
@@ -88,7 +95,11 @@ if (!turnstileSiteKey) {
         'error-callback':function(){verificationFailed();return true;},
         'refresh-expired':'auto',
         'refresh-timeout':'auto'
-      });
+    });
+  }
+  window.wyckoffTurnstileLoaded=function(){
+    renderVerification();
+    new ResizeObserver(renderVerification).observe(verification);
   };
   document.head.appendChild(turnstileScript);
 
@@ -136,7 +147,10 @@ if (!turnstileSiteKey) {
       token='';
       btn.disabled=true; btnText.textContent=submitLabel;
       // Tokens are single-use, including requests that fail after verification.
-      if(window.turnstile && widgetId!==undefined) window.turnstile.reset(widgetId);
+      if(window.turnstile && widgetId!==undefined){
+        window.turnstile.reset(widgetId);
+        renderVerification();
+      }
     });
   });
 })();
