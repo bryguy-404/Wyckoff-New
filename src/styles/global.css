@@ -470,6 +470,7 @@ a{color:inherit}
 .submit:hover::before{transform:translateY(0)}
 .submit:hover span{color:var(--ink)}
 .submit:disabled{opacity:.6;cursor:wait}
+.contact__verification{margin-bottom:1rem;min-width:0}
 .formnote{margin-top:1.5rem;font-size:.9rem;font-weight:600;line-height:1.5;color:var(--primary-surface-cream)}
 .formstatus{margin-top:1.2rem;font-size:.9rem;font-weight:400;color:var(--primary-surface-cream)}
 .formstatus.err{display:inline-block;background:var(--ink);color:var(--amber);font-weight:700;padding:.45rem .6rem}

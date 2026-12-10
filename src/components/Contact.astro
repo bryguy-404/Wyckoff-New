@@ -2,6 +2,11 @@
 import pageContent from "../data/pages/shared.json";
 const content = pageContent.contact;
 const revenueOptions = ["$3M – $10M", "$10M – $25M", "$25M – $50M", "$50M+"];
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ||
+  (import.meta.env.DEV ? "1x00000000000000000000AA" : "");
+if (!turnstileSiteKey) {
+  throw new Error("PUBLIC_TURNSTILE_SITE_KEY must be configured before building the contact form.");
+}
 ---
 <section class="band band--ink" id="contact">
   <div class="wrap contact__grid">
@@ -25,8 +30,10 @@ const revenueOptions = ["$3M – $10M", "$10M – $25M", "$25M – $50M", "$50M+
         <label for="f-website" tabindex="-1">Leave this field empty</label>
         <input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off" />
       </div>
-      <button class="submit" type="submit"><span>{content.submitLabel}</span></button>
-      <p class="formstatus" id="formStatus" role="status" aria-live="polite"></p>
+      <div class="contact__verification" id="contactTurnstile" data-sitekey={turnstileSiteKey}></div>
+      <button class="submit" type="submit" disabled><span>{content.submitLabel}</span></button>
+      <p class="formstatus" id="formStatus" role="status" aria-live="polite">{content.messages.verificationLoading}</p>
+      <noscript><p class="formnote">Please enable JavaScript to complete the security check and send your inquiry.</p></noscript>
       <p class="formnote">{content.privacyNote}</p>
     </form>
   </div>
@@ -41,8 +48,56 @@ const revenueOptions = ["$3M – $10M", "$10M – $25M", "$25M – $50M", "$50M+
   var status=document.getElementById('formStatus');
   var btn=form.querySelector('.submit');
   var btnText=btn.querySelector('span');
+  var verification=document.getElementById('contactTurnstile');
+  var token='';
+  var widgetId;
+  var sending=false;
+  var verificationMessage=true;
+
+  function verificationFailed(){
+    token='';
+    btn.disabled=true;
+    if(!sending){
+      verificationMessage=true;
+      status.classList.add('err');
+      status.textContent=messages.verificationFailed;
+    }
+  }
+
+  var turnstileScript=document.createElement('script');
+  turnstileScript.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  turnstileScript.async=true;
+  turnstileScript.addEventListener('error',verificationFailed);
+  turnstileScript.addEventListener('load',function(){
+    window.turnstile.ready(function(){
+      widgetId=window.turnstile.render(verification,{
+        sitekey:verification.dataset.sitekey,
+        action:'contact',
+        theme:'dark',
+        size:verification.clientWidth<300?'compact':'flexible',
+        callback:function(value){
+          token=value;
+          btn.disabled=sending;
+          if(verificationMessage){
+            status.classList.remove('err');
+            status.textContent='';
+            verificationMessage=false;
+          }
+        },
+        'expired-callback':function(){token='';btn.disabled=true;},
+        'timeout-callback':verificationFailed,
+        'error-callback':function(){verificationFailed();return true;},
+        'refresh-expired':'auto',
+        'refresh-timeout':'auto'
+      });
+    });
+  });
+  document.head.appendChild(turnstileScript);
+
   form.addEventListener('submit',function(ev){
     ev.preventDefault();
+    if(sending) return;
+    verificationMessage=false;
     var data={};
     new FormData(form).forEach(function(v,k){ data[k]=v; });
     if(!data.name || !data.email || !data.message){
@@ -50,6 +105,15 @@ const revenueOptions = ["$3M – $10M", "$10M – $25M", "$25M – $50M", "$50M+
       status.textContent=messages.required;
       return;
     }
+    if(!form.reportValidity()) return;
+    if(!token){
+      verificationMessage=true;
+      status.classList.add('err');
+      status.textContent=messages.verificationRequired;
+      return;
+    }
+    data['cf-turnstile-response']=token;
+    sending=true;
     btn.disabled=true; btnText.textContent=messages.sending;
     status.classList.remove('err'); status.textContent='';
     fetch('/api/contact',{
@@ -70,7 +134,11 @@ const revenueOptions = ["$3M – $10M", "$10M – $25M", "$25M – $50M", "$50M+
       status.classList.add('err');
       status.textContent=messages.network;
     }).finally(function(){
-      btn.disabled=false; btnText.textContent=submitLabel;
+      sending=false;
+      token='';
+      btn.disabled=true; btnText.textContent=submitLabel;
+      // Tokens are single-use, including requests that fail after verification.
+      if(window.turnstile && widgetId!==undefined) window.turnstile.reset(widgetId);
     });
   });
 })();

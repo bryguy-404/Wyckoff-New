@@ -235,6 +235,18 @@ content:
                 label: Network
                 type: string
                 required: true
+              - name: verificationLoading
+                label: Security Check Loading
+                type: string
+                required: true
+              - name: verificationRequired
+                label: Security Check Required
+                type: string
+                required: true
+              - name: verificationFailed
+                label: Security Check Failed
+                type: string
+                required: true
   - name: home
     label: Home
     type: file

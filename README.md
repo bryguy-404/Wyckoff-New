@@ -55,8 +55,27 @@ dashboard (Settings → Environment variables, Production **and** Preview):
 | `RESEND_API_KEY`    | Resend API key                                             |
 | `RESEND_FROM_EMAIL` | Verified sender, e.g. `Wyckoff <hello@wyckoffconsulting.com>` |
 | `CONTACT_TO_EMAIL`  | Comma-separated recipient inboxes (up to 50)               |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Public Turnstile widget key, available at build time |
+| `TURNSTILE_SECRET_KEY` | Private Turnstile key; store as a **Secret**, never with a `PUBLIC_` prefix |
 
-Until these are set, the form returns "The contact form is not configured yet."
+The managed **Wyckoff Consulting Contact Form** Turnstile widget allows
+`wyckoffconsulting.com` (including `www`) and `wyckoff-new.pages.dev` (including
+branch/deployment subdomains). It uses the `contact` action. The Function checks
+the token with Cloudflare, verifies the hostname and action, and only then sends
+through Resend. Missing tokens, challenges rejected by Cloudflare and verification
+outages cannot send mail. The existing honeypot remains in place.
+
+Production builds require `PUBLIC_TURNSTILE_SITE_KEY`. For local builds, set the
+public key in a gitignored `.env` or supply it in the environment. `astro dev`
+uses Cloudflare's public test widget when no key is set. Never configure dummy
+secret keys in Cloudflare production or preview. The browser refreshes its token
+after every send attempt and automatically refreshes expired challenges.
+
+`npm run test:contact` checks the security gate and mail forwarding with mocked
+external services; it never sends real email. Preview currently has Turnstile
+keys but no Resend settings, allowing real verification tests without emailing
+Luke. A verified preview submission returns "The contact form is not configured
+yet." until preview mail delivery is separately configured.
 
 Note: Pages Functions only run on Cloudflare — `npm run preview` serves the
 static site without the `/api/contact` endpoint.
